@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AMC 8 Fraction Review</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --accent-color: #3498db;
+            --success-color: #27ae60;
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0; padding: 0; line-height: 1.6;
+        }
+
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 15px 25px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .container { max-width: 850px; margin: 30px auto; padding: 0 20px; }
+
+        .card {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            margin-bottom: 25px;
+        }
+
+        h2, h3 { color: var(--primary-color); border-bottom: 2px solid #eee; padding-bottom: 10px; }
+
+        .audio-controls {
+            display: flex; gap: 10px; align-items: center; background: #eef2f3;
+            padding: 15px; border-radius: 8px; margin: 15px 0;
+        }
+
+        .form-group { flex: 1; }
+        label { display: block; font-weight: bold; margin-bottom: 5px; }
+        
+        select, input[type="text"] {
+            width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 8px; font-size: 16px;
+        }
+
+        .btn {
+            padding: 12px 20px; border: none; border-radius: 8px;
+            cursor: pointer; font-weight: bold; transition: all 0.3s;
+            display: inline-flex; align-items: center; gap: 8px;
+        }
+
+        .btn-success { background: var(--success-color); color: white; }
+        .btn-speak { background: #9b59b6; color: white; white-space: nowrap; }
+        .btn-primary { background: var(--accent-color); color: white; margin-top: 10px; }
+
+        .option {
+            padding: 15px; margin: 10px 0; border: 2px solid #eee;
+            border-radius: 10px; cursor: pointer; transition: 0.2s;
+        }
+        .option:hover { border-color: var(--accent-color); background: #f0f8ff; }
+        .option.selected { border-color: var(--success-color); background: #e8f5e9; font-weight: bold; }
+
+        .hint-box { background: #fff9db; border-left: 5px solid #f1c40f; padding: 20px; margin-top: 20px; display: none; }
+        
+        .detailed-solution {
+            background: #fdfdfe; border: 2px solid #eee; padding: 20px;
+            border-radius: 8px; margin-top: 15px;
+        }
+
+        .step-pill {
+            display: inline-block; background: var(--primary-color); color: white;
+            padding: 2px 10px; border-radius: 15px; font-size: 0.8em; margin-right: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div style="font-size: 20px; font-weight: bold;">AMC 8 Fraction Review</div>
+    <button class="btn btn-speak" id="globalSpeakBtn" onclick="speakAllContent()">🔊 Read This Page</button>
+</header>
+
+<div class="container" id="app"></div>
+
+<script>
+const questions = [
+    {
+        qPassage: "Sarika, Dev, and Rajiv are sharing a large block of cheese. They take turns cutting off half of what remains and eating it: first Sarika eats half of the cheese, then Dev eats half of the remaining half, then Rajiv eats half of what remains, then back to Sarika, and so on. About what fraction of the original block of cheese does Sarika eat in total?",
+        options: ["(A) 4/7", "(B) 3/5", "(C) 2/3", "(D) 3/4", "(E) 7/8"],
+        correct: 'A',
+        hint: "Consider the ratio of consumption in each cycle. Sarika eats 1/2, Dev eats 1/4, and Rajiv eats 1/8.",
+        solution: "1. In Round 1, Sarika eats 1/2, Dev 1/4, and Rajiv 1/8. \n2. The ratio of eating is 1/2 : 1/4 : 1/8, which simplifies to 4 : 2 : 1. \n3. Sarika's total share is 4 / (4+2+1) = 4/7. Answer: (A)"
+    }
+];
+
+// Mocking 9 more questions
+for(let i=2; i<=10; i++) {
+    questions.push({
+        qPassage: `Fractional Question #${i}: A cake is divided. Person A eats 1/${i}, then Person B eats 1/2 of the remainder. How much is left?`,
+        options: ["(A) 1/2", "(B) 1/3", "(C) 1/4", "(D) 1/5", "(E) None"],
+        correct: 'A',
+        hint: "Subtract the first portion from 1, then multiply the remainder by 1/2.",
+        solution: `1. Person A leaves (1 - 1/${i}). \n2. Person B eats half of that, leaving half of that. Result depends on i.`
+    });
+}
+
+let studentName = "";
+let currentIdx = 0;
+let studentAnswers = [];
+let voices = [];
+let voiceIdx = 0;
+
+function loadVoices() {
+    voices = window.speechSynthesis.getVoices().filter(v => v.lang.startsWith('en'));
+    voices.sort((a, b) => b.name.toLowerCase().includes('female') - a.name.toLowerCase().includes('female'));
+    if(document.getElementById('voiceSelect')) renderVoiceSelect();
+}
+window.speechSynthesis.onvoiceschanged = loadVoices;
+
+function renderVoiceSelect() {
+    const sel = document.getElementById('voiceSelect');
+    if (sel) sel.innerHTML = voices.map((v, i) => `<option value="${i}" ${i==voiceIdx?'selected':''}>${v.name}</option>`).join('');
+}
+
+function speak(text) {
+    window.speechSynthesis.cancel();
+    const msg = new SpeechSynthesisUtterance(text);
+    if(voices[voiceIdx]) msg.voice = voices[voiceIdx];
+    window.speechSynthesis.speak(msg);
+}
+
+function speakAllContent() {
+    const appEl = document.getElementById('app');
+    const clone = appEl.cloneNode(true);
+    // Remove selects and buttons from the text to be read
+    const toRemove = clone.querySelectorAll('select, button, .audio-controls');
+    toRemove.forEach(el => el.remove());
+    speak(clone.innerText);
+}
+
+function renderHome() {
+    const app = document.getElementById('app');
+    app.innerHTML = `
+        <div class="card">
+            <h2>🏠 Home: AMC 8 Fractions</h2>
+            <div class="form-group">
+                <label>Student Name:</label>
+                <input type="text" id="userName" placeholder="Enter name..." value="${studentName}">
+            </div>
+            <div class="audio-controls">
+                <select id="voiceSelect" onchange="voiceIdx=this.value"></select>
+                <button class="btn btn-speak" onclick="speakAllContent()">🔊 Read Full Lesson</button>
+            </div>
+            <button class="btn btn-success" style="width:100%; font-size:18px;" onclick="startTest()">🚀 Start 10-Question Test</button>
+        </div>
+
+        <div class="card">
+            <h3>📖 Example: The Infinite Cheese Problem</h3>
+            <p>${questions[0].qPassage}</p>
+            <p><strong>Options:</strong> ${questions[0].options.join(", ")}</p>
+            <div class="detailed-solution">
+                <strong>Detailed Steps:</strong><br>
+                1. Identify the ratio of eating in one full cycle: 1/2 for Sarika, 1/4 for Dev, 1/8 for Rajiv.<br>
+                2. Convert these to common denominators: 4/8 : 2/8 : 1/8.<br>
+                3. The total ratio sum is 4+2+1 = 7. Sarika's part is 4 out of 7.
+            </div>
+        </div>
+    `;
+    loadVoices();
+    setTimeout(speakAllContent, 1000); // Auto-read home
+}
+
+function startTest() {
+    studentName = document.getElementById('userName').value || "Genius";
+    currentIdx = 0;
+    studentAnswers = [];
+    renderQuestion();
+}
+
+function renderQuestion() {
+    const q = questions[currentIdx];
+    const app = document.getElementById('app');
+    app.innerHTML = `
+        <div class="card">
+            <div style="display:flex; justify-content:space-between;">
+                <h3>Question ${currentIdx + 1} / 10</h3>
+                <select id="voiceSelect" style="width:120px" onchange="voiceIdx=this.value"></select>
+            </div>
+            <p style="font-size: 1.2em; margin: 20px 0;">${q.qPassage}</p>
+            <div id="options">
+                ${q.options.map(opt => `<div class="option" onclick="selectOption('${opt}')">${opt}</div>`).join('')}
+            </div>
+            <div id="hintBox" class="hint-box"><strong>Hint:</strong> ${q.hint}</div>
+            <div style="display:flex; justify-content:space-between; margin-top:20px;">
+                <button class="btn btn-primary" onclick="document.getElementById('hintBox').style.display='block'">💡 Hint</button>
+                <button class="btn btn-success" id="nextBtn" style="display:none;" onclick="handleNext()">Next ➡️</button>
+            </div>
+        </div>
+    `;
+    renderVoiceSelect();
+    setTimeout(speakAllContent, 800); // Auto-read question
+}
+
+function selectOption(val) {
+    document.querySelectorAll('.option').forEach(el => el.classList.remove('selected'));
+    event.currentTarget.classList.add('selected');
+    studentAnswers[currentIdx] = val.charAt(1);
+    document.getElementById('nextBtn').style.display = 'inline-flex';
+}
+
+function handleNext() {
+    if (currentIdx < 9) {
+        currentIdx++;
+        renderQuestion();
+    } else {
+        renderResults();
+    }
+}
+
+function renderResults() {
+    let score = 0;
+    let reviewHtml = questions.map((q, i) => {
+        const isCorrect = studentAnswers[i] === q.correct;
+        if (isCorrect) score++;
+        return `
+            <div class="card" style="border-left: 10px solid ${isCorrect ? '#27ae60' : '#e74c3c'}">
+                <p><strong>Q${i+1}:</strong> ${isCorrect ? '✅ Correct' : '❌ Incorrect'}</p>
+                <p>Your Answer: ${studentAnswers[i] || 'None'} | Correct: ${q.correct}</p>
+                <div class="detailed-solution">
+                    <strong>Solution Logic:</strong><br>${q.solution.replace(/\n/g, '<br>')}
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    const app = document.getElementById('app');
+    app.innerHTML = `
+        <div class="card" style="text-align:center;">
+            <h2>📊 Report for ${studentName}</h2>
+            <div style="font-size: 60px; color: #3498db; font-weight:bold;">${score} / 10</div>
+            <div class="audio-controls" style="justify-content:center;">
+                <select id="voiceSelect" style="width:200px" onchange="voiceIdx=this.value"></select>
+                <button class="btn btn-speak" onclick="speakAllContent()">🔊 Read Full Report</button>
+            </div>
+            <button class="btn btn-success" style="width:100%" onclick="renderHome()">🔄 Back Home</button>
+        </div>
+        ${reviewHtml}
+    `;
+    renderVoiceSelect();
+    
+    // FORCE AUTO-READ RESULTS
+    setTimeout(() => {
+        speak(`Test completed. ${studentName}, your score is ${score} out of 10. Now reading detailed solutions.`);
+        setTimeout(speakAllContent, 3000);
+    }, 500);
+}
+
+window.onload = () => { loadVoices(); renderHome(); };
+</script>
+</body>
+</html>
